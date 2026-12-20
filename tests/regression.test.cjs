@@ -1325,3 +1325,17 @@ test('internal section changes persist without adding a navigation entry', async
     }), [url + section, url + section, before]);
   }
 });
+
+test('navigating after going back discards only the forward branch', async t => {
+  const { frame } = await desktop(t);
+  assert.deepEqual(await frame.evaluate(() => {
+    const tab = cur();
+    go(tab, 'chrome://about/');
+    go(tab, 'chrome://version/');
+    goBack(tab);
+    const snapshot = tabSnapshot(tab);
+    go(tab, 'chrome://history/');
+    goFwd(tab);
+    return [tab.idx, tab.hist.map(h => h.url), snapshot.hist.at(-1).url];
+  }), [2, ['chrome://newtab/', 'chrome://about/', 'chrome://history/'], 'chrome://version/']);
+});

@@ -1796,7 +1796,8 @@ function hostOf(url){try{return new URL(url).hostname}catch(e){return url}}
 function go(t,input,opt={}){
   const url=resolve(input);
   if(/^chrome:\/\/os-settings(?:[/?#]|$)/i.test(url)){const sec=url.replace(/^chrome:\/\/os-settings\/?/i,'').split(/[/?#]/)[0];openOsSettings(sec);if(t&&!t.url)load(t,'chrome://newtab/');else updateUI();return}
-  t.hist=t.hist.slice(0,t.idx+1);t.hist.push({url,title:''});t.idx=t.hist.length-1;
+  if(t.idx+1<t.hist.length)t.hist.length=t.idx+1;
+  t.hist.push({url,title:''});t.idx=t.hist.length-1;
   load(t,url);
 }
 function load(t,url){
