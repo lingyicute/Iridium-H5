@@ -554,7 +554,9 @@ test('a closed window restores its tabs, pinned state and active tab from anothe
   await second.evaluate(() => {
     go(cur(), 'chrome://about/'); go(cur(), 'chrome://version/');
     const firstTab = cur(); firstTab.pinned = true;
-    newTab('chrome://flags/'); activate(firstTab); saveSession();
+    const background = newTab('chrome://flags/');
+    groups.work = { id: 'work', name: 'Work', color: 'blue', collapsed: true };
+    background.group = 'work'; activate(firstTab);
     closeWindow();
   });
   await page.waitForFunction(() => WM.wins.length === 1);
@@ -562,10 +564,11 @@ test('a closed window restores its tabs, pinned state and active tab from anothe
   await page.waitForFunction(() => WM.wins.length === 2, null, { timeout: 3000 });
   const restored = await windowFrame(page, 1);
   assert.deepEqual(await restored.evaluate(() => ({
-    urls: tabs.map(x => x.url), pinned: tabs[0].pinned, active: cur().url, history: tabs[0].hist.map(h => h.url)
+    urls: tabs.map(x => x.url), pinned: tabs[0].pinned, active: cur().url, history: tabs[0].hist.map(h => h.url),
+    hidden: tabs[1].el.classList.contains('gcol'), saved: store.get(GK, {}).work.collapsed
   })), {
     urls: ['chrome://version/', 'chrome://flags/'], pinned: true, active: 'chrome://version/',
-    history: ['chrome://newtab/', 'chrome://about/', 'chrome://version/']
+    history: ['chrome://newtab/', 'chrome://about/', 'chrome://version/'], hidden: true, saved: true
   });
 });
 
