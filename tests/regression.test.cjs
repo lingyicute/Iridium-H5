@@ -1244,3 +1244,15 @@ test('changing default page zoom updates saved tabs as well as open tabs', async
   await frame.locator('select[data-k="pageZoom"]').selectOption('125');
   assert.deepEqual(await frame.evaluate(() => store.get(SK, []).map(x => x.zoom)), [1.25, 1.25]);
 });
+
+test('close tabs to the right skips pinned neighbors and keeps their selection', async t => {
+  const { frame } = await desktop(t);
+  await frame.evaluate(() => {
+    const first = newTab('chrome://about/', { pinned: true });
+    newTab('chrome://version/', { pinned: true });
+    tabMenu(first, 50, 50);
+  });
+  await frame.locator('.mi').filter({ hasText: '关闭右侧标签页' }).click();
+  assert.deepEqual(await frame.evaluate(() => [tabs.map(x => x.url), cur().url, closedStack.length]),
+    [['chrome://about/', 'chrome://version/'], 'chrome://version/', 1]);
+});

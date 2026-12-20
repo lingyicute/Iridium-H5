@@ -1631,7 +1631,13 @@ function tabMenu(t,x,y){
     {label:'在宿主浏览器中打开此页',icon:ic(P.ext),disabled:!/^https?:/i.test(t.url),fn:()=>openReal(t.url)},'-',
     {label:'关闭',icon:ic(P.close),key:'Ctrl+W',fn:()=>closeTab(t)},
     {label:'关闭其他标签页',disabled:!tabs.some(o=>o!==t&&!o.pinned),fn:()=>{tabs.forEach((o,idx)=>{if(o!==t&&!o.pinned){pushClosed(o,idx);o.view.remove()}});tabs=tabs.filter(o=>o===t||o.pinned);activate(t);renderTabs();saveSession()}},
-    {label:'关闭右侧标签页',disabled:i>=tabs.length-1,fn:()=>{tabs.slice(i+1).forEach((o,idx)=>{pushClosed(o,i+1+idx);o.view.remove()});tabs=tabs.slice(0,i+1);if(!tabs.includes(activeTab))activate(t);renderTabs();saveSession()}},
+    {label:'关闭右侧标签页',disabled:!tabs.some((o,j)=>j>i&&!o.pinned),fn:()=>{
+      tabs=tabs.filter((o,j)=>{
+        if(j<=i||o.pinned)return true;
+        pushClosed(o,j);o.view.remove();return false;
+      });
+      if(!tabs.includes(activeTab))activate(t);renderTabs();saveSession();
+    }},
     '-',{label:'重新打开已关闭的标签页或窗口',key:'Ctrl+Shift+T',disabled:INC||(!closedStack.length&&!(window.IWM&&IWM.canReopen)),fn:reopenClosed}
   ],x,y);
 }
