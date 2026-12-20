@@ -3754,8 +3754,8 @@ render();
 
   /* ---- 标签页导出 / 导入 (跨窗口移动标签页) ---- */
   function exportTab(t){return tabSnapshot(t)}
-  function adoptTab(p,index){
-    const t=newTab(p.url||'chrome://newtab/',{index:index==null?null:index,bg:true,pinned:p.pinned});
+  function adoptTab(p,index,deferRender=false){
+    const t=newTab(p.url||'chrome://newtab/',{index:index==null?null:index,bg:true,pinned:p.pinned,deferRender});
     applyTabSnapshot(t,p);
     if(p.group){if(!groups[p.group.id])groups[p.group.id]={id:p.group.id,name:p.group.name,color:p.group.color,collapsed:!!p.group.collapsed};t.group=p.group.id}
     return t;
@@ -3763,9 +3763,13 @@ render();
   function adoptAll(list,x){
     if(!list||!list.length)return;
     let at=x==null?null:dropIndex(x),act=null,last=null;
-    list.forEach((p,i)=>{const t=adoptTab(p,at==null?null:at+i);if(p.active)act=t;last=t});
+    const wasRestoring=restoringSession;
+    restoringSession=true;
+    try{
+      list.forEach((p,i)=>{const t=adoptTab(p,at==null?null:at+i,true);if(p.active)act=t;last=t});
+    }finally{restoringSession=wasRestoring}
     tabs.sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0));
-    renderTabs();activate(act||last);saveSession();
+    renderTabs();activate(act||last);
   }
   function detachTab(t){
     const i=tabs.indexOf(t);if(i<0)return;

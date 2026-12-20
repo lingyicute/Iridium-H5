@@ -1383,3 +1383,31 @@ test('group rendering visits tabs a bounded number of times across many groups',
   assert.equal(state.hidden, 22);
   assert.ok(state.reads <= 5 * state.count, `${state.reads} group reads for ${state.count} tabs`);
 });
+
+test('batch adoption renders and saves only the completed tab strip', async t => {
+  const { page, frame } = await desktop(t);
+  await frame.evaluate(() => {
+    const render = renderTabs, set = store.set;
+    window.counts = { renders: 0, sessions: 0, groups: 0 };
+    renderTabs = () => { counts.renders++; render(); };
+    store.set = (k, v) => {
+      if (k === SK) counts.sessions++;
+      if (k === GK) counts.groups++;
+      set(k, v);
+    };
+  });
+  await page.evaluate(() => {
+    const group = { id: 'work', color: 'blue', name: 'G' };
+    WM.wins[0].ifr.contentWindow.postMessage({ iri: 1, t: 'adopt', tabs: [
+      { url: 'chrome://version/', pinned: true },
+      { url: 'chrome://about/', group, active: true },
+      { url: 'chrome://history/', group }
+    ] }, location.origin);
+  });
+  await frame.waitForFunction(() => tabs.length === 4);
+  assert.deepEqual(await frame.evaluate(() => store.get(SK, []).map(s => [s.url, s.active, s.g || ''])), [
+    ['chrome://version/', false, ''], ['chrome://newtab/', false, ''],
+    ['chrome://about/', true, 'work'], ['chrome://history/', false, 'work']
+  ]);
+  assert.deepEqual(await frame.evaluate(() => counts), { renders: 1, sessions: 1, groups: 1 });
+});
