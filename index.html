@@ -1516,14 +1516,26 @@ function activate(t){
   tabs.forEach(fillTab);renderGroups();applyZoom(t);updateUI();$('#findbar').hidden=true;saveSession();
 }
 /* 每个标签页最多保存 50 条导航记录（与 Chrome 一致），避免会话存储无限增长。 */
-function histWin(t){const off=Math.max(0,t.hist.length-50);return {hist:t.hist.slice(off).map(h=>({url:h.url,title:h.title||''})),idx:Math.max(0,t.idx-off)}}
+function histWin(t){
+  // 在长历史中回退后，窗口仍须包含当前位置，尽量同时保留前后记录。
+  const off=Math.max(0,Math.min(t.hist.length-50,t.idx-24));
+  return {hist:t.hist.slice(off,off+50).map(h=>({url:h.url,title:typeof h.title==='string'?h.title:''})),idx:Math.max(0,t.idx-off)};
+}
 function tabSnapshot(t){
   const g=t.group&&groups[t.group],h=histWin(t);
   return {url:t.url,title:t.title||'',pinned:!!t.pinned,hist:h.hist,idx:h.idx,zoom:t.zoom,active:t===activeTab,
     group:g?{id:g.id,name:g.name,color:g.color,collapsed:!!g.collapsed}:null};
 }
 function applyTabSnapshot(t,s){
-  if(Array.isArray(s.hist)){const h=s.hist.filter(x=>x&&typeof x.url==='string').slice(-50).map(x=>({url:x.url,title:typeof x.title==='string'?x.title:''}));if(h.length){const off=Math.max(0,s.hist.filter(x=>x&&typeof x.url==='string').length-h.length);t.hist=h;t.idx=Number.isInteger(s.idx)?Math.max(0,Math.min(s.idx-off,h.length-1)):h.length-1}}
+  if(Array.isArray(s.hist)){
+    const hist=[];let idx=-1;
+    s.hist.forEach((h,i)=>{
+      if(!h||typeof h.url!=='string')return;
+      if(i===s.idx)idx=hist.length;
+      hist.push(h);
+    });
+    if(hist.length)Object.assign(t,histWin({hist,idx:idx<0?hist.length-1:idx}));
+  }
   const z=Number(s.zoom);if(Number.isFinite(z)&&z>=.25&&z<=5){t.zoom=z;applyZoom(t)}
   if(s.title&&t.kind==='web')setTitle(t,s.title);
 }

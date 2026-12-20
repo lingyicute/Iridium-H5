@@ -1201,3 +1201,29 @@ test('desktop system menus close on Escape and quick settings power menu stays p
   assert.equal(await page.locator('#layer .osmenu').count(), 0);
 });
 
+
+test('long history snapshots retain the current entry after going far back', async t => {
+  const { frame } = await desktop(t);
+  const result = await frame.evaluate(() => {
+    const tab = cur();
+    tab.hist = Array.from({ length: 80 }, (_, i) => ({ url: 'chrome://about/?n=' + i }));
+    tab.idx = 4;
+    load(tab, tab.hist[4].url);
+    const saved = store.get(SK, [])[0];
+    const snapshot = tabSnapshot(tab);
+    newTab('about:blank');
+    closeTab(tab);
+    restoreClosed(closedStack.at(-1));
+    goFwd(cur());
+    return [saved.hist.length, saved.hist[saved.idx].url, snapshot.hist[snapshot.idx].url, cur().url];
+  });
+  assert.deepEqual(result, [50, 'chrome://about/?n=4', 'chrome://about/?n=4', 'chrome://about/?n=5']);
+});
+
+test('invalid entries before the selected history entry do not shift the cursor', async t => {
+  const { frame } = await desktop(t);
+  assert.equal(await frame.evaluate(() => {
+    applyTabSnapshot(cur(), { hist: [null, { url: cur().url }, { url: 'chrome://about/' }], idx: 1 });
+    return cur().idx;
+  }), 0);
+});
