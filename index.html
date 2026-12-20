@@ -1503,7 +1503,7 @@ function newTab(url,opt={}){
   const pc=tabs.filter(x=>x.pinned).length;
   let at=opt.index!=null?opt.index:(opt.afterActive&&activeTab?tabs.indexOf(activeTab)+1:tabs.length);
   at=opt.pinned?Math.min(at,pc):Math.max(at,pc);
-  unlockTabs();tabs.splice(at,0,t);renderTabs();
+  unlockTabs();tabs.splice(at,0,t);if(!opt.deferRender)renderTabs();
   go(t,url||'chrome://newtab/');
   if(!opt.bg)activate(t);
   saveSession();
@@ -2662,7 +2662,7 @@ function openWindow(){
 }
 function restoreStart(mode,url){noTabAnim=true;restoringSession=true;try{restoreStart0(mode,url)}finally{restoringSession=false;noTabAnim=false;saveSession()}}
 function restoreStart0(mode,url){
-  tabs.forEach(t=>t.view.remove());tabs=[];tabsEl.innerHTML='';
+  tabs.forEach(t=>t.view.remove());tabs=[];groups={};tabsEl.innerHTML='';
   const p=new URLSearchParams(location.search);
   if(url){newTab(url);return}
   if(mode==='new'){newTab();return}
@@ -2670,7 +2670,7 @@ function restoreStart0(mode,url){
   const raw=store.get(SK,[]),ses=Array.isArray(raw)?raw.filter(s=>isRecord(s)&&typeof s.url==='string'):[];
   if(!INC&&S.startup==='continue'&&ses.length){
     const rawGroups=store.get(GK,{}),sg=isRecord(rawGroups)?rawGroups:{};
-    const nt=ses.map(s=>newTab(s.url,{pinned:!!s.pinned,bg:true}));
+    const nt=ses.map(s=>newTab(s.url,{pinned:!!s.pinned,bg:true,deferRender:true}));
     nt.forEach((t,i)=>{const s=ses[i],gid=s.g,g=sg[gid];applyTabSnapshot(t,s);if(!t.pinned&&typeof gid==='string'&&isRecord(g)){if(!groups[gid])groups[gid]={id:gid,name:typeof g.name==='string'?g.name:'',color:Object.hasOwn(GCOL,g.color)?g.color:'grey',collapsed:!!g.collapsed};t.group=gid}});
     renderTabs();activate(nt[ses.findIndex(s=>s.active===true)]||nt[0]);return;
   }

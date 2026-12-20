@@ -1291,3 +1291,24 @@ test('tab order skips group chips and tabs still animating closed', async t => {
       .map(e => e === groups.sample.el ? 'G' : byId(e.dataset.id).url)];
   }), [true, 'G', 'chrome://version/', 'chrome://about/', 'chrome://newtab/']);
 });
+
+test('session restore renders the strip once after assigning groups and pins', async t => {
+  const { frame } = await desktop(t);
+  const state = await frame.evaluate(() => {
+    S.startup = 'continue';
+    store.set(SK, [
+      { url: 'chrome://about/', g: 'g' },
+      { url: 'chrome://version/', pinned: true },
+      { url: 'chrome://history/', active: true }
+    ]);
+    store.set(GK, { g: { name: 'G', color: 'blue', collapsed: true } });
+    let calls = 0;
+    const original = renderTabs;
+    renderTabs = () => { calls++; original(); };
+    try { restoreStart(); } finally { renderTabs = original; }
+    return [calls, tabsEl.firstElementChild === tabs[0].el, tabs[0].pinned,
+      groups.g.el.nextSibling === tabs[1].el, tabs[1].el.classList.contains('gcol'),
+      cur().url, tabsEl.querySelectorAll('.tab').length];
+  });
+  assert.deepEqual(state, [1, true, true, true, true, 'chrome://history/', 3]);
+});
