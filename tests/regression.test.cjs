@@ -1339,3 +1339,21 @@ test('navigating after going back discards only the forward branch', async t => 
     return [tab.idx, tab.hist.map(h => h.url), snapshot.hist.at(-1).url];
   }), [2, ['chrome://newtab/', 'chrome://about/', 'chrome://history/'], 'chrome://version/']);
 });
+
+test('reopening a tab keeps its position within a surviving group', async t => {
+  const { frame } = await desktop(t);
+  assert.deepEqual(await frame.evaluate(() => {
+    newTab('chrome://version/');
+    newTab('chrome://about/');
+    groups.g = { id: 'g', name: 'G', color: 'blue' };
+    tabs.forEach(tab => tab.group = 'g');
+    renderTabs();
+    const order = tabs.map(tab => tab.url);
+    return [1, 0, 2].map(i => {
+      closeTab(tabs[i]);
+      restoreClosed(closedStack.at(-1));
+      return [tabs.indexOf(cur()), groups.g.el.nextSibling === tabs[0].el,
+        store.get(SK, []).every((s, j) => s.g === 'g' && s.url === order[j])];
+    });
+  }), [[1, true, true], [0, true, true], [2, true, true]]);
+});

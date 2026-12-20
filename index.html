@@ -1563,7 +1563,12 @@ function restoreClosed(c){
   const pc=tabs.filter(x=>x.pinned).length,at=Number.isInteger(c.index)?c.index:tabs.length;
   const idx=c.pinned?Math.min(at,pc):Math.max(pc,Math.min(at,tabs.length));
   const t=newTab(c.url,{index:idx,pinned:c.pinned,bg:true});applyTabSnapshot(t,c);
-  if(c.group&&!t.pinned){const g=c.group;if(!groups[g.id])groups[g.id]={id:g.id,name:g.name,color:g.color,collapsed:false};t.group=g.id;moveAfterGroup(t,g.id)}
+  if(c.group&&!t.pinned){
+    const g=c.group;
+    if(!groups[g.id])groups[g.id]={id:g.id,name:g.name,color:g.color,collapsed:false};
+    t.group=g.id;
+    if(tabs[idx-1]?.group!==g.id&&tabs[idx+1]?.group!==g.id)moveAfterGroup(t,g.id);
+  }
   renderTabs();activate(t);saveSession();
 }
 function reopenClosed(){if(INC)return;if(EMB&&window.IWM){IWM.post('reopen');return}restoreClosed(closedStack[closedStack.length-1])}
