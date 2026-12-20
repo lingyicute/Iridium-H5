@@ -1274,3 +1274,20 @@ test('duplicating an ungrouped tab saves its navigation cursor and zoom', async 
   });
   assert.deepEqual(result, [true, 3, 1.1, 'chrome://about/', 'chrome://version/']);
 });
+
+test('tab order skips group chips and tabs still animating closed', async t => {
+  const { frame } = await desktop(t);
+  assert.deepEqual(await frame.evaluate(() => {
+    const a = cur(), b = newTab('chrome://about/'), c = newTab('chrome://version/');
+    groups.sample = { id: 'sample', name: 'G', color: 'blue' };
+    b.group = c.group = 'sample';
+    renderTabs();
+    const closing = document.createElement('div');
+    closing.className = 'tab closing';
+    tabsEl.insertBefore(closing, b.el);
+    tabs = [c, b, a];
+    renderTabs();
+    return [closing.isConnected, ...Array.from(tabsEl.children).filter(e => e !== closing)
+      .map(e => e === groups.sample.el ? 'G' : byId(e.dataset.id).url)];
+  }), [true, 'G', 'chrome://version/', 'chrome://about/', 'chrome://newtab/']);
+});

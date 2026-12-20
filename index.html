@@ -1588,15 +1588,17 @@ $('#tabstrip').addEventListener('mouseleave',unlockTabs);
 function renderTabs(){
   const ids=new Set(tabs.map(t=>t.id));
   [...tabsEl.children].forEach(e=>{if(e.classList.contains('tab')&&!e.classList.contains('closing')&&!ids.has(e.dataset.id))collapseTab(e)});
-  tabs.forEach((t,i)=>{
+  let next=tabsEl.firstElementChild;
+  tabs.forEach(t=>{
     if(!t.el||!t.el.isConnected){
       const d=el(`<div class="tab" data-id="${t.id}"><div class="tbg"></div><div class="gline"></div><div class="tfav"></div><div class="ttitle"></div><button class="tclose" title="关闭标签页">${I.close}</button></div>`);
       t.el=d;tro.observe(d);t.favKey=null;
       if(t._new&&!noTabAnim&&!reduceMotion()){d.classList.add('entering');requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.remove('entering')))}
       t._new=false;
     }
-    const live=[...tabsEl.children].filter(x=>x.classList.contains('tab')&&!x.classList.contains('closing'));
-    if(live[i]!==t.el)tabsEl.insertBefore(t.el,live[i]||null);
+    while(next&&(!next.classList.contains('tab')||next.classList.contains('closing')))next=next.nextElementSibling;
+    if(next===t.el)next=next.nextElementSibling;
+    else tabsEl.insertBefore(t.el,next);
     fillTab(t);
   });
   renderGroups();
