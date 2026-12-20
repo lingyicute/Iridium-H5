@@ -1660,11 +1660,17 @@ const GCOL={grey:'#5f6368',blue:'#1a73e8',red:'#d93025',yellow:'#f9ab00',green:'
 const GCN={grey:'灰色',blue:'蓝色',red:'红色',yellow:'黄色',green:'绿色',pink:'粉红色',purple:'紫色',cyan:'青色',orange:'橙色'};
 let groups={};
 function renderGroups(){
-  const used=new Set();
-  tabs.forEach(t=>{if(t.group&&groups[t.group])used.add(t.group);else t.group=null});
-  Object.keys(groups).forEach(id=>{if(!used.has(id)){groups[id].el&&groups[id].el.remove();delete groups[id]}});
-  Object.values(groups).forEach(g=>{
-    const ms=tabs.filter(t=>t.group===g.id&&t.el&&t.el.isConnected);if(!ms.length)return;
+  const members=new Map();
+  tabs.forEach(t=>{
+    const id=t.group;
+    if(!id||!groups[id]){t.group=null;if(t.el)t.el.classList.remove('ing','gcol');return}
+    if(!members.has(id))members.set(id,[]);
+    if(t.el&&t.el.isConnected)members.get(id).push(t);
+  });
+  Object.keys(groups).forEach(id=>{
+    const g=groups[id],ms=members.get(id);
+    if(!ms){g.el&&g.el.remove();delete groups[id];return}
+    if(!ms.length)return;
     if(!g.el)g.el=el(`<div class="gchip" data-g="${g.id}"><span class="gl"></span></div>`);
     g.el.dataset.c=g.color;
     g.el.classList.toggle('empty',!g.name);g.el.classList.toggle('col',!!g.collapsed);
@@ -1672,7 +1678,6 @@ function renderGroups(){
     if(g.el.nextSibling!==ms[0].el||g.el.parentNode!==tabsEl)tabsEl.insertBefore(g.el,ms[0].el);
     ms.forEach(t=>{t.el.dataset.c=g.color;t.el.classList.add('ing');t.el.classList.toggle('gcol',!!g.collapsed&&t!==activeTab)});
   });
-  tabs.forEach(t=>{if(t.el&&!t.group)t.el.classList.remove('ing','gcol')});
 }
 function groupMembers(gid){return tabs.filter(t=>t.group===gid)}
 function moveAfterGroup(t,gid){

@@ -1360,3 +1360,26 @@ test('reopening a tab keeps its position within a surviving group', async t => {
     });
   }), [[1, true, true], [0, true, true], [2, true, true]]);
 });
+
+test('group rendering visits tabs a bounded number of times across many groups', async t => {
+  const { frame } = await desktop(t);
+  const state = await frame.evaluate(() => {
+    while (tabs.length < 24) newTab('about:blank', { bg: true, deferRender: true });
+    renderTabs();
+    let reads = 0;
+    tabs.forEach((tab, i) => {
+      const id = 'g' + Math.floor(i / 2);
+      groups[id] = { id, color: 'blue', collapsed: i > 1 };
+      Object.defineProperty(tab, 'group', { get() { reads++; return id; } });
+    });
+    groups.empty = { id: 'empty', color: 'grey' };
+    renderGroups();
+    return { reads, count: tabs.length, groups: Object.keys(groups).length,
+      aligned: tabs.every((tab, i) => i % 2 || groups[tab.group].el.nextSibling === tab.el),
+      hidden: tabsEl.querySelectorAll('.gcol').length };
+  });
+  assert.equal(state.groups, 12);
+  assert.equal(state.aligned, true);
+  assert.equal(state.hidden, 22);
+  assert.ok(state.reads <= 5 * state.count, `${state.reads} group reads for ${state.count} tabs`);
+});
