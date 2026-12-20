@@ -2139,7 +2139,7 @@ function showZoomBubble(){
   const b=el(`<div><div class="zrow" style="margin:0;padding:0"><button data-z="-1" title="缩小">${svg('M19 13H5v-2h14v2z',18)}</button><span class="zv"></span><button data-z="1" title="放大">${svg(P.add,18)}</button><span class="zsep"></span><button data-z="0" style="padding:0 14px;color:var(--blue);font-weight:500;border-radius:14px">重置</button></div></div>`);
   const upd=()=>{$('.zv',b).textContent=Math.round(cur().zoom*100)+'%'};upd();
   showBubble(b,$('#zoomBtn').hidden?$('#omnibox'):$('#zoomBtn'),'zoom');b.style.width='auto';b.style.padding='6px 10px';
-  b.addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;const z=+x.dataset.z;if(z===0){cur().zoom=defZoom();applyZoom(cur());updateUI()}else zoomStep(cur(),z,true);upd();clearTimeout(zbT);zbT=setTimeout(()=>{if(layer.dataset.owner==='zoom')closePopups()},4000)});
+  b.addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;const z=+x.dataset.z;if(z===0){cur().zoom=defZoom();applyZoom(cur());updateUI();saveSession()}else zoomStep(cur(),z,true);upd();clearTimeout(zbT);zbT=setTimeout(()=>{if(layer.dataset.owner==='zoom')closePopups()},4000)});
   clearTimeout(zbT);zbT=setTimeout(()=>{if(layer.dataset.owner==='zoom')closePopups()},4000);
 }
 function zoomMenu(){showZoomBubble()}
@@ -2523,7 +2523,7 @@ function pageSettings(t,u){
   root.addEventListener('change',e=>{
     const k=e.target.dataset.k;if(!k)return;
     S[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;saveS();applySettings();
-    if(k==='pageZoom'){tabs.forEach(x=>{x.zoom=defZoom();applyZoom(x)});updateUI()}
+    if(k==='pageZoom'){tabs.forEach(x=>{x.zoom=defZoom();applyZoom(x)});updateUI();saveSession()}
   });
   return root;
 }

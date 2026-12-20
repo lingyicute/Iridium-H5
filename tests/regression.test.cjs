@@ -1227,3 +1227,20 @@ test('invalid entries before the selected history entry do not shift the cursor'
     return cur().idx;
   }), 0);
 });
+
+test('zoom bubble reset persists the default zoom immediately', async t => {
+  const { frame } = await desktop(t);
+  const result = await frame.evaluate(() => {
+    zoomStep(cur(), 1);
+    layer.querySelector('[data-z="0"]').click();
+    return [cur().zoom, store.get(SK, [])[0].zoom];
+  });
+  assert.deepEqual(result, [1, 1]);
+});
+
+test('changing default page zoom updates saved tabs as well as open tabs', async t => {
+  const { frame } = await desktop(t);
+  await frame.evaluate(() => { newTab('chrome://settings/a11y'); });
+  await frame.locator('select[data-k="pageZoom"]').selectOption('125');
+  assert.deepEqual(await frame.evaluate(() => store.get(SK, []).map(x => x.zoom)), [1.25, 1.25]);
+});
