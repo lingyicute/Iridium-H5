@@ -1312,3 +1312,16 @@ test('session restore renders the strip once after assigning groups and pins', a
   });
   assert.deepEqual(state, [1, true, true, true, true, 'chrome://history/', 3]);
 });
+
+test('internal section changes persist without adding a navigation entry', async t => {
+  const { frame } = await desktop(t);
+  for (const [page, section] of [['settings', 'appearance'], ['password-manager', 'settings']]) {
+    const url = `chrome://${page}/`;
+    const before = await frame.evaluate(url => { go(cur(), url); return cur().hist.length; }, url);
+    await frame.locator(`nav [data-sec="${section}"]`).click();
+    assert.deepEqual(await frame.evaluate(() => {
+      const tab = store.get(SK, [])[0];
+      return [tab.url, tab.hist[tab.idx].url, tab.hist.length];
+    }), [url + section, url + section, before]);
+  }
+});

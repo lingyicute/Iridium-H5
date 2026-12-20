@@ -2518,7 +2518,7 @@ function pageSettings(t,u){
 <section data-s="help"><h2 class="big">关于 Iridium</h2><div class="card"><div class="srow" style="padding:28px 20px">${IRI(56)}<div class="stx" style="margin-left:6px"><div class="st" style="font-size:20px">Iridium</div><div class="sd">${svg(P.check,14).replace('<svg','<svg style="display:inline;vertical-align:-2px;color:#188038"')} Iridium 已是最新版本</div><div class="sd">版本 ${VERSION}（正式版本）（64 位）</div></div></div>${row('作者',AUTHOR,'')}${row('其他 IridiumOS 设置','在 IridiumOS 设置中查看设备与系统更新','','chrome://os-settings/about')}${row('获取 Iridium 帮助','','','')}${row('版本信息','chrome://version','','chrome://version/')}${row('开源许可','chrome://credits','','chrome://credits/')}</div></section>
 <div class="card" id="set-empty" hidden><div class="empty">找不到匹配的搜索结果</div></div>
 </div></div></div>`);
-  const setSec=s=>{sec=s;t.url='chrome://settings/'+(sec==='people'?'':sec);t.hist[t.idx]&&(t.hist[t.idx].url=t.url);updateUI()};
+  const setSec=s=>{sec=s;t.url='chrome://settings/'+(sec==='people'?'':sec);t.hist[t.idx]&&(t.hist[t.idx].url=t.url);updateUI();saveSession()};
   const show=()=>{const q=$('.psearch input',root).value.trim().toLowerCase();let total=0;
     $$('nav a[data-sec]',root).forEach(a=>a.classList.toggle('on',!q&&a.dataset.sec===sec));
     $$('section',root).forEach(s=>{s.style.display=(!q&&s.dataset.s===sec)||q?'':'none';let any=!q;$$('.card',s).forEach(c=>{let cany=!q;$$('.srow',c).forEach(r=>{const m=!q||r.textContent.toLowerCase().includes(q);r.style.display=m?'':'none';if(m){any=true;cany=true}});c.style.display=cany?'':'none'});if(q){s.style.display=any?'':'none';if(any)total++}});
@@ -3550,7 +3550,7 @@ window.pagePasswords=function(t){
   const show=()=>{$$('nav a',root).forEach(a=>a.classList.toggle('on',a.dataset.sec===sec));$$('section',root).forEach(s=>s.style.display=s.dataset.s===sec?'':'none')};
   show();
   root.addEventListener('click',e=>{
-    const a=e.target.closest('[data-sec]');if(a){sec=a.dataset.sec;t.url='chrome://password-manager/'+(sec==='passwords'?'':sec);t.hist[t.idx]&&(t.hist[t.idx].url=t.url);show();updateUI();return}
+    const a=e.target.closest('[data-sec]');if(a){sec=a.dataset.sec;t.url='chrome://password-manager/'+(sec==='passwords'?'':sec);t.hist[t.idx]&&(t.hist[t.idx].url=t.url);show();updateUI();saveSession();return}
     if(e.target.closest('.srow.chev')){toast('此设置在当前版本中暂不可用');return}
     const g=e.target.closest('#pwgo');if(g){g.disabled=true;g.textContent='正在检查…';$('#pwst',root).textContent='正在检查密码…';setTimeout(()=>{$('#pwst',root).textContent='未发现安全问题';$('#pwsd',root).textContent='已检查 0 个密码 · 刚刚';g.disabled=false;g.textContent='再次检查'},1200)}
   });
