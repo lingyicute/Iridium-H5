@@ -1622,7 +1622,13 @@ function tabMenu(t,x,y){
   showMenu([
     {label:'在右侧新建标签页',icon:ic(P.add),fn:()=>newTab(null,{index:i+1})},'-',
     {label:'重新加载',icon:ic(P.reload),key:'Ctrl+R',fn:()=>reload(t)},
-    {label:'复制',icon:ic(P.copy),fn:()=>{const nt=newTab(t.url,{index:i+1,bg:true,pinned:t.pinned});if(t.hist.length){nt.hist=t.hist.map(h=>({url:h.url,title:h.title||''}));nt.idx=t.idx}if(!t.pinned&&t.group){nt.group=t.group;renderTabs();saveSession()}}},
+    {label:'复制',icon:ic(P.copy),fn:()=>{
+      const nt=newTab(t.url,{index:i+1,bg:true,pinned:t.pinned});
+      if(t.hist.length){nt.hist=t.hist.map(h=>({url:h.url,title:h.title||''}));nt.idx=t.idx}
+      nt.zoom=t.zoom;applyZoom(nt);
+      if(!t.pinned&&t.group){nt.group=t.group;renderTabs()}
+      saveSession();
+    }},
     {label:t.pinned?'取消固定':'固定',icon:ic(P.pin),fn:()=>{t.pinned=!t.pinned;if(t.pinned)t.group=null;tabs.sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0));renderTabs();saveSession()}},
     !t.pinned&&{label:'添加到新群组',icon:ic(P.add),fn:()=>newGroup(t)},
     (!t.pinned&&Object.keys(groups).filter(k=>k!==t.group).length)?{label:'添加到群组',icon:ic(P.chev),sub:()=>Object.values(groups).filter(g=>g.id!==t.group).map(g=>({label:g.name||('未命名群组（'+GCN[g.color]+'）'),icon:`<span class="gdot" style="background:${GCOL[g.color]}"></span>`,fn:()=>addToGroup(t,g.id)}))}:null,

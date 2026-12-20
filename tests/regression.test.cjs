@@ -1256,3 +1256,21 @@ test('close tabs to the right skips pinned neighbors and keeps their selection',
   assert.deepEqual(await frame.evaluate(() => [tabs.map(x => x.url), cur().url, closedStack.length]),
     [['chrome://about/', 'chrome://version/'], 'chrome://version/', 1]);
 });
+
+test('duplicating an ungrouped tab saves its navigation cursor and zoom', async t => {
+  const { frame } = await desktop(t);
+  await frame.evaluate(() => {
+    go(cur(), 'chrome://version/');
+    go(cur(), 'chrome://about/');
+    goBack(cur());
+    zoomStep(cur(), 1, true);
+    tabMenu(cur(), 50, 50);
+  });
+  await frame.locator('.mi').filter({ hasText: '复制' }).click();
+  const result = await frame.evaluate(() => {
+    const [original, copy] = store.get(SK, []);
+    goFwd(tabs[1]);
+    return [copy.idx === original.idx, copy.hist.length, copy.zoom, tabs[1].url, tabs[0].url];
+  });
+  assert.deepEqual(result, [true, 3, 1.1, 'chrome://about/', 'chrome://version/']);
+});
