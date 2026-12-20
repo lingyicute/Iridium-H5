@@ -681,7 +681,7 @@ test('simulated incognito states its limits, skips favicon requests and is not r
   await page.evaluate(() => WM.newWindow(true, 'chrome://version/'));
   const frame = await windowFrame(page, 1);
   assert.equal(await frame.evaluate(() => cur().url), 'chrome://version/');
-  assert.match(await frame.locator('#incchip').getAttribute('data-tt'), /不是真正的无痕/);
+  assert.match(await frame.locator('#incchip').getAttribute('data-tt'), /无法达到真正的无痕浏览/);
   assert.match(await frame.locator('#incchip').getAttribute('aria-label'), /模拟/);
   await frame.evaluate(() => go(cur(), 'chrome://newtab/'));
   const box = await frame.locator('.incbox').innerText();
