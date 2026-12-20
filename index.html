@@ -1500,9 +1500,11 @@ const byId=id=>tabs.find(t=>t.id===id);
 function newTab(url,opt={}){
   const t={id:uid(),group:null,url:'',title:'新标签页',hist:[],idx:-1,loading:false,pinned:!!opt.pinned,zoom:defZoom(),view:document.createElement('div'),frame:null,kind:'blank',favKey:null,_new:true};
   t.view.className='tabview';t.view.style.display='none';content.insertBefore(t.view,$('#findbar'));
-  const pc=tabs.filter(x=>x.pinned).length;
   let at=opt.index!=null?opt.index:(opt.afterActive&&activeTab?tabs.indexOf(activeTab)+1:tabs.length);
-  at=opt.pinned?Math.min(at,pc):Math.max(at,pc);
+  if(opt.pinned||at<tabs.length){
+    const pc=tabs.filter(x=>x.pinned).length;
+    at=opt.pinned?Math.min(at,pc):Math.max(at,pc);
+  }
   unlockTabs();tabs.splice(at,0,t);if(!opt.deferRender)renderTabs();
   go(t,url||'chrome://newtab/');
   if(!opt.bg)activate(t);

@@ -1411,3 +1411,21 @@ test('batch adoption renders and saves only the completed tab strip', async t =>
   ]);
   assert.deepEqual(await frame.evaluate(() => counts), { renders: 1, sessions: 1, groups: 1 });
 });
+
+test('appending ordinary background tabs skips the pinned scan but indexed inserts respect pins', async t => {
+  const { frame } = await desktop(t);
+  assert.deepEqual(await frame.evaluate(() => {
+    const pin = cur();
+    let reads = 0;
+    Object.defineProperty(pin, 'pinned', { get() { reads++; return true; } });
+    const opt = { bg: true, deferRender: true };
+    restoringSession = true;
+    try {
+      const last = newTab('about:blank', opt);
+      const appendReads = reads;
+      const middle = newTab('about:blank', { ...opt, index: 0 });
+      renderTabs();
+      return [appendReads, tabs[0] === pin, tabs[1] === middle, tabs[2] === last];
+    } finally { restoringSession = false; }
+  }), [0, true, true, true]);
+});
